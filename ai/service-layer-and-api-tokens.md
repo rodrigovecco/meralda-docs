@@ -1,58 +1,58 @@
-# Capa de servicios y API con tokens
+# Service Layer and Token Authentication
 
-> Documento que faltaba en la documentación del framework: cómo exponer endpoints HTTP
-> autenticados sin inventar un esquema propio. Si vas a construir una API, leé esto antes.
+> This document covers the HTTP service layer that was previously undocumented: how to expose
+> authenticated endpoints without inventing a custom token scheme. Read it before building an API.
 
-## Qué resuelve
+## What it gives you
 
-Meralda ya trae una capa de servicios bajo `public_html/service/` con jerarquía de rutas,
-autenticación por token, códigos de rechazo configurables y acceso a la IP del cliente.
-No hace falta crear tablas de tokens propias ni validaciones a mano.
+Meralda ships a service layer under `public_html/service/` with a route hierarchy, token
+authentication, configurable failure codes and access to the client IP. There is no need to
+create custom token tables or hand-rolled validations.
 
-## Entrypoint y jerarquía
+## Entry point and hierarchy
 
 ```
 src/public_html/service/
-    <modulo>/service.php        ← raíz del módulo
-    <modulo>/init.php           ← bootstrap
+    <module>/service.php        ← module root
+    <module>/init.php           ← bootstrap
 src/mwap/modules/mw/service/
-    abs.php                     ← mwmod_mw_service_abs (base común)
-    base.php                    ← mwmod_mw_service_base (hijos, isAllowed)
-    user/root.php               ← raíz con autenticación de usuario
-    whoami/root.php             ← ejemplo mínimo
-    test/test.php               ← ejemplo con hijos
+    abs.php                     ← mwmod_mw_service_abs (shared base)
+    base.php                    ← mwmod_mw_service_base (children, isAllowed)
+    user/root.php               ← root with user authentication
+    whoami/root.php             ← minimal example
+    test/test.php               ← example with children
 ```
 
-Cada servicio extiende `mwmod_mw_service_base`; los hijos se crean con
-`createChildByMethod_<cod>()` o `createChildByNum()`, y `autocreateChildrenCods`
-permite declararlos en bloque.
+Every service extends `mwmod_mw_service_base`. Children are created with
+`createChildByMethod_<cod>()` or `createChildByNum()`, and `autocreateChildrenCods`
+declares them in bulk.
 
-## Autenticación
+## Authentication
 
-`mwmod_mw_service_user_root` ya trae dos modos, que se activan con flags públicos:
+`mwmod_mw_service_user_root` provides two modes, enabled through public flags:
 
-| Flag | Qué valida | Permisos |
+| Flag | What it validates | Permissions |
 |---|---|---|
-| `$authApiToken = true` | JWT `type=apitoken` emitido por el core, verificado contra la tabla de tokens | Intersección entre permisos del usuario y el alcance declarado del token |
-| `$authPwdBaseToken = true` | JWT atado a la contraseña del usuario | Permisos completos del usuario |
+| `$authApiToken = true` | JWT `type=apitoken` issued by the core and checked against the token table | Intersection of the user's permissions and the token's declared scope |
+| `$authPwdBaseToken = true` | JWT bound to the user's password | Full permissions of the user |
 
-El token llega como Bearer (`getRequestTokenBearer()`). El inicio de sesión de servicio se
-hace con `login_user_api_token_mode()` o `login_user_service_mode()`, y a partir de ahí
-`allow()` funciona igual que en la UI.
+Tokens arrive as Bearer (`getRequestTokenBearer()`). Service login goes through
+`login_user_api_token_mode()` or `login_user_service_mode()`; from there `allow()` behaves
+exactly as it does in the admin UI.
 
-## Rechazos
+## Failure responses
 
 ```php
 $this->authFailUnauthenticated();   // 401
 $this->authFailForbidden();         // 403
-$this->authFailNotFound();          // 404, modo sigiloso para escaners y fail2ban
-$this->authFailSilent = true;       // sin cuerpo de respuesta
+$this->authFailNotFound();          // 404, stealth mode for scanners and fail2ban
+$this->authFailSilent = true;       // no response body
 ```
 
-## Restricción por IP
+## IP restriction
 
-`mwmod_mw_service_abs::getRequestIP()` devuelve el IP del cliente. La forma correcta de
-restringir es sobreescribir `isAllowed()` en el servicio:
+`mwmod_mw_service_abs::getRequestIP()` returns the client IP. The supported way to restrict
+access is to override `isAllowed()` in the service:
 
 ```php
 public $allowedIps = array("100.123.150.92");
@@ -65,12 +65,12 @@ function isAllowed(){
 }
 ```
 
-## Cuerpo de la petición
+## Request body
 
-- `$this->JsonRequestBodyData` expone el JSON recibido como `mwmod_mw_data_var_man`.
-- `$this->JsonPostKey` (por defecto `json_data`) permite aceptar el JSON dentro de un campo POST.
+- `$this->JsonRequestBodyData` exposes the received JSON as a `mwmod_mw_data_var_man`.
+- `$this->JsonPostKey` (default `json_data`) allows the JSON payload inside a POST field.
 
-## Esqueleto mínimo
+## Minimal skeleton
 
 ```php
 <?php
@@ -88,15 +88,15 @@ class mw_service_aportes_root extends mwmod_mw_service_user_root {
     }
 
     function doExecOk($path = false){
-        // devolver un índice de recursos disponibles
+        // return an index of available resources
     }
 }
 ```
 
-## Reglas para agentes
+## Rules for agents
 
-1. Antes de crear tablas de token o validaciones propias, revisar esta capa.
-2. Los endpoints nuevos van como servicio, no como script suelto en `public_html`.
-3. Reusar usuarios, roles y permisos del core: el alcance del token se intersecta solo.
-4. Si el endpoint es público por diseño (por ejemplo un recibo), documentarlo y limitarlo
-   por token de recurso, IP o caducidad.
+1. Before creating token tables or custom validations, check this layer.
+2. New endpoints belong here, not in a standalone script under `public_html`.
+3. Reuse core users, roles and permissions: token scope is intersected automatically.
+4. If an endpoint is public by design (a receipt link, for example), document it and bound it
+   with a resource token, an IP allow-list or an expiry.
