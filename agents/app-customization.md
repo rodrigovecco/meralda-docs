@@ -52,21 +52,29 @@ Do not continue with lower-priority customization until these two items are conf
 
 ## 1. Site Identity — `cfg.ini`
 
+`src/app/cfg.ini` is merged over `src/mwap/cfg.ini`; the project value wins.
+Only some keys are read by the core (verified in the source):
+
 ```ini
-page_title = "My App"     ; shown in browser <title>
-site_name  = "My App"     ; used in system messages and emails
-country    = "AR"          ; ISO 3166-1 alpha-2
-main_currency = "ARS"      ; ISO 4217 currency code
+timezone = "America/Lima"          ; date_default_timezone_set()
+adminui = "uiadmin"                ; submanager code for /admin
+upload_allowed_extensions = "pdf,jpg,png,xlsx"
 
-register_permissions_requests = "n"   ; "y" logs permission checks (dev only)
-register_lng_msg = "n"                ; "y" logs missing language strings (dev only)
+register_permissions_requests = "n"   ; "y" logs permission checks (debug UI)
+register_lng_msg = "n"                ; "y" writes missing language strings
 
-debug_mode = "YES"           ; show PHP errors — set to "NO" in production
-debug_restrict_ips = "YES"   ; only show debug info to the IPs below
+debug_restrict_ips = "YES"   ; restrict the special "debug" permission by IP
 debug_ips = "::1"            ; comma-separated list, e.g. "::1,192.168.1.10"
 ```
 
-> **Production checklist:** set `debug_mode = "NO"` and `debug_restrict_ips = "YES"` before deploying.
+`page_title` and `site_name` in `cfg.ini` are **not** what the browser shows:
+the `<title>` comes from `cfg/lng/<code>/cfg.php` under `pagetitle`, and emails use
+`sitename` from the same file. `country` and `main_currency` are project
+conventions: the core stores them but does not read them.
+
+`debug_mode` in `cfg.ini` does **not** enable PHP error display; that is a PHP
+ini setting. The `debug_mode` you will see in UI classes is a per-subinterface
+property. See `ai/configuration-reference.md` for the full list.
 
 ---
 
