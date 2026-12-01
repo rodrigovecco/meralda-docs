@@ -14,8 +14,9 @@
 
 `users2` is opt-in: a project gets it by extending `mwmod_mw_ap_def2`
 (`src/mwap/modules/mw/ap/def2.php`), whose `create_submanager_user()` builds the
-full stack and declares roles and permissions. `mwmod_mw_ap_def` does **not**
-create a user manager at all.
+full stack and declares roles and permissions. `mwmod_mw_ap_def` declares no
+catalog inline; its inherited `create_user_manager()` resolves the `user`
+submanager, which falls back to `app/managers/user.php`.
 
 `mwmod_mw_users2_usersmanabs::applyDefaultSecuritySettings()`
 (`users2/usersmanabs.php:31`) enables the login session token and a login lock

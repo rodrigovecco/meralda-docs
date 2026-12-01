@@ -99,11 +99,11 @@ Status values (`mail/queue/itemabs.php`):
 
 | Value | Meaning | Set by |
 |---|---|---|
-| 1 | created | `queue_msg()` |
+| 1 | created | `queue_msg()` (transient: replaced immediately) |
 | 2 | ready to send | `set_ready_to_send()`, also after a retryable failure |
 | 3 | sending | just before `$phpmailer->send()` |
 | 4 | failed permanently | `on_send_fail()` when `fail_num >= maxFails` (default 3) |
-| 5 | sent | on success, only when `dontMarkMsgAsSent` is true |
+| 5 | sent | on success; the row is then deleted unless `dontMarkMsgAsSent` is true |
 
 `send_msg()` deletes the row after a successful send unless
 `dontMarkMsgAsSent` is set. Do not build reports that expect status 5 to exist.
