@@ -61,6 +61,7 @@
 | `collections-pattern.md` | lazy-loaded collections |
 | `database-access-guide.md` | connecting to the DB from tooling |
 | `database-query-patterns.md` | joins, calculated fields, subqueries |
+| `database-table-and-row.md` | `tblman`, row CRUD, insert/update traps, parameterisation |
 | `related-objects-delete-protection.md` | blocking deletes with related rows |
 | `mail-templates-and-queue.md` | SMTP, templates, `mail_queue`, sendnext cron |
 | `cronjobs-and-jobs.md` | jobs framework, file layout, logs |
