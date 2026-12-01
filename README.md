@@ -17,14 +17,25 @@ This directory contains **structured information, patterns, and recipes** specif
 - Enable AI tools to generate idiomatic Meralda code
 
 **Contents:**
-- Framework architecture overviews
-- Submanager creation patterns
-- UI development recipes
-- Database interaction patterns
-- Module development guides
+- Framework boot, entry points and request lifecycle
+- Configuration, users/sessions/permissions, services and tokens
+- Managers, items, collections and database patterns
+- UI development recipes (grids, forms, themes, assets)
+- Mail, cron jobs, file storage, i18n and deployment
 - Common code snippets and templates
 
+**Start here:** [`ai/INDEX.md`](ai/INDEX.md) — the full map plus the recommended
+reading order for a new project.
+
 **For AI Tool Developers:** Files in this directory use structured formats (JSON, YAML, Markdown with frontmatter) to facilitate parsing and integration with AI systems.
+
+### `/agents/` - Process Guides
+
+Step-by-step guides for agents that create or upgrade a Meralda installation:
+initial project setup, module creation, migrations, the main-manager pattern,
+UI development, core upgrades and deployment. Start with
+[`agents/architecture-overview.md`](agents/architecture-overview.md), end with
+[`agents/deployment.md`](agents/deployment.md).
 
 ### `/lng/` - Language-Specific Documentation
 
