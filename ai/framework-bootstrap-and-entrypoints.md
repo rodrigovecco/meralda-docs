@@ -51,8 +51,9 @@ Exact anchors:
 - `src/app/init.php` includes `mwap/preinit.php`, registers the project prefixes,
   defines `class mw_app` and stores the singleton in
   `$GLOBALS["__mw_main_ap"]`.
-- `src/mwap/preinit.php` creates `$GLOBALS["__mw_autoload_manager"]`, registers
-  `mw` (`modules/mw`), `cus` and `common`, and calls
+- `src/mwap/preinit.php` creates `$GLOBALS["__mw_autoload_manager"]` and registers
+  three sub-prefixes: `mw` under parent `mwmod` (`modules/mw`), `cus` under
+  `mwcus`, and `common` under `mwcommon` (`modules/mwcommon`). It then calls
   `spl_autoload_register('__autoloadMW')`.
 - `src/mwap/afterinit.php` sets `root_path`, `system_path` and calls
   `after_init()`, which applies the configured `timezone` (`ap/apabs.php:87`).

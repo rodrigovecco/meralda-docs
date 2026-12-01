@@ -51,6 +51,7 @@
 | Document | Use it for |
 |---|---|
 | `framework-bootstrap-and-entrypoints.md` | request lifecycle, entry points, path rules |
+| `class-autoloading.md` | prefix-to-file mapping and autoload failures |
 | `system-initialization-guide.md` | discovering an unfamiliar installation |
 | `configuration-reference.md` | config sources and the keys the core reads |
 | `users-sessions-and-permissions.md` | sessions, login token, roles, permissions, API tokens |
