@@ -39,6 +39,59 @@ To verify what a live site is actually serving (works without logging in):
 
 ---
 
+## 2026-12-08 — A protected folder is refused, not reported as empty
+
+**Scope**: `src/mwap/modules/mw` (`staticfiles/man.php`, `staticfiles/tools.php`,
+`staticfiles/ui/adminui.php`). Affects any area that declares `get_protected_paths()` —
+a folder inside a static website that holds application code rather than content (the
+draft's `/get` router in this project is the case that exposed it).
+
+### The defect
+
+`list_dir()` filtered protected entries out of the entries OF a directory, but when the
+requested directory WAS the protected one it answered normally:
+
+```json
+{"ok":true,"path":"get","url":"…/get","count":0,"items":[]}
+```
+
+The folder was not empty — it held `route.php`. A person reads `count: 0` as "nothing to
+see"; a model reads it as "an empty folder I may write into", and then spends a call
+being refused. It also published the URL of a folder whose every operation is refused,
+which contradicts the promise already written in `get_protected_paths()`: *"refused by
+every guard: no write, no upload, no folder, no rename, no delete, and nothing below it
+either."*
+
+### Changed
+
+| File | Change |
+|---|---|
+| `staticfiles/man.php` | `list_dir()` returns `false` when the requested path is protected |
+| `staticfiles/tools.php` | `files.list` answers with `explain_protected_path()` instead of `Folder not found.` |
+| `staticfiles/ui/adminui.php` | the panel's list command makes the same distinction |
+
+| Repo | Commit |
+|---|---|
+| `src/mwap/modules/mw` | `b6a5b9d` |
+
+### Old behaviour preserved
+
+Listing the ROOT of an area is unchanged, and protected entries are still left out of it,
+so the panel shows the same rows as before. Areas that declare no protected paths
+(`get_protected_paths()` returns `array()`) are untouched: `is_protected_path()` is `false`
+for every path and `list_dir()` behaves exactly as it did. `false` from `list_dir()` already
+meant "cannot be listed", so every existing caller keeps working — only the message
+changes, and only for a protected path.
+
+### Roll back
+
+```bash
+git -C src/mwap/modules/mw revert b6a5b9d
+git add src/mwap/modules/mw && git commit -m "submodules: pin mw at the previous commit"
+```
+
+---
+
 ## 2026-11-06 — Mobile layout for the "My vehicles" live map
 
 **Scope**: `tidyb` + `res/tidyb`. Affects the hub UI of every site that uses these submodules.
