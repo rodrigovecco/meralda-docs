@@ -1,6 +1,9 @@
 # UI Development
 
 > **AI Assistant Guide**: Reference for creating admin UI classes — main interfaces, subinterfaces, data grids, and forms. Read `architecture-overview.md` first and `module-development.md` for the underlying manager/item that the UI will display.
+>
+> Every label below goes through `lng_get_msg_txt()`. Where that text is stored, which catalogue a
+> class reads, and how to find the strings that were never translated: `ai/language-messages.md`.
 
 ---
 
