@@ -39,6 +39,83 @@ To verify what a live site is actually serving (works without logging in):
 
 ---
 
+## 2026-12-21 — Reports: date range (Desde / Hasta) applied through AJAX
+
+**Scope**: `tidyb` (hubui PHP) + `res/tidyb` (hubui JS). Affects every site that uses these
+submodules and shows the date-range reports.
+
+### What changed
+
+The `Desde / Hasta` toolbar of the reports used to navigate (`window.location = url`) on every
+change: the whole page reloaded. Now the range is applied through AJAX and the browser URL is
+rewritten in place (`history.replaceState`), so the URL stays in sync with the date filter.
+
+New shared file: `res/tidyb/hubui/daterange.js`
+
+| Function | Purpose |
+|---|---|
+| `mwap_tidyB_url_set_params(url, params)` | replaces/removes query params without duplicating keys |
+| `mwap_tidyB_daterange_sync_url(from, to)` | `history.replaceState` on the current URL |
+| `mwap_tidyB_daterange_update_day_map(ui, from, to)` | rebuilds `params.dayDateMap` (positional day columns) |
+| `mwap_tidyB_daterange_rebuild_grid(ui)` | disposes the grid and refetches `loaddatagrid` |
+| `mwap_tidyB_daterange_apply_ajax(ui, from, to, opts)` | entry point |
+
+Two modes, because the reports fall in two groups:
+
+* **Data-only refresh** (same columns, new range): `tripfrequency` (also `tripfrequencycoord` and
+  the `diligencecontrol` copies inherit it), `diligencestats`, `diligencestatsbyvehicleday`.
+  The helper rewrites `dataSourceMan.loadURL` from the base `loadDataURL` and refreshes the grid
+  (page 0 when the current page index is not 0). `loaddata` already reads `date_from/date_to` from
+  the request, so no server change was needed.
+* **Grid rebuild** (`opts.rebuild`): `dailykm` and `diligencecrosstab` (`*bydriver`,
+  `*bycollector`) have one column per day of the range, so the columns themselves change. The
+  jQuery grid is disposed, `gridLoader` dropped and `loadGridManager()` re-runs `loaddatagrid`
+  with the new range (columns, summary row and the master-detail cmd URL come fresh from the
+  server). `dayDateMap` is recomputed from `date_from` in JS (it lives in the page init params,
+  not in the `loaddatagrid` response).
+
+Other details:
+
+* `add_req_js_scripts()` of the five report classes now also enqueues
+  `/res/tidyb/hubui/daterange.js`.
+* `tripfrequency`: the trip selector now navigates with
+  `mwap_tidyB_url_set_params(window.location.href, {trip_id: ...})` instead of a server-built
+  `baseUrl` rendered with the dates of the page load (those were stale after an AJAX range change).
+* `diligencecrosstab.js`: `_wireBandToggles()` assigns `chk.onchange` instead of `addEventListener`
+  and applies the checkbox state right away. The toggle is wired again on every grid rebuild, and
+  the rebuilt grid must keep the band visibility the user had chosen.
+
+### Backward compatibility
+
+* Server side untouched (no new cmd, no signature change): `loadDataURL`, `loaddatagrid` and the
+  detail cmds already take the range from the request.
+* Old behaviour (full page reload) did not depend on anything removed: the `urlTemplate` /
+  `baseUrl` variables only existed to build the navigation URL that is no longer used.
+* `res/tidyb` import in another project is additive: existing pages do not load `daterange.js`
+  unless their `add_req_js_scripts()` enqueues it.
+
+### Risk
+
+* `mwap_tidyB_daterange_rebuild_grid` relies on DevExtreme's `dispose()` and on the framework's
+  `loadGridManager()` being re-runnable. If it ever fails on a DevExtreme bump, the fallback is to
+  go back to a page reload on those two reports (`dailykm.js` / `diligencecrosstab.js`, the
+  `_initToolbar` `navigate` function).
+* `grid.refresh()` keeps the DevExtreme sort/filter; `pageIndex(0)` is applied when the user was
+  not on page 0. A rebuilt grid (family B) starts with the server defaults (sort + no filter),
+  same as after a page reload.
+
+### Rollback
+
+```bash
+git -C src/mwap/modules/tidyb checkout -- hubui/ui/reports/tripfrequency.php \
+    hubui/ui/reports/diligencestats.php hubui/ui/reports/diligencestatsbyvehicleday.php \
+    hubui/ui/reports/dailykm.php hubui/ui/reports/diligencecrosstababs.php
+git -C src/public_html/res/tidyb rm -- hubui/daterange.js
+git -C src/public_html/res/tidyb checkout -- hubui/dailykm.js hubui/diligencecrosstab.js
+```
+
+---
+
 ## 2026-11-06 — Mobile layout for the "My vehicles" live map
 
 **Scope**: `tidyb` + `res/tidyb`. Affects the hub UI of every site that uses these submodules.
