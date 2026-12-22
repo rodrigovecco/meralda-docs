@@ -252,6 +252,7 @@ if($field){
 4. **Prefix calculated fields**: Use underscore prefix (e.g., `_has_stock_movement`) to distinguish from table fields
 5. **Test SQL**: Complex queries can be tested directly in the database before implementing in code
 6. **Call parent hooks**: Always call `$this->afterGetQuery($query)` to allow further customization
+7. **Never escape a value by hand**: `real_escape_string()` is deprecated. A criterion added with `add_where_crit()` travels as a bound parameter, so passing an already-escaped value stores the backslashes. See [DB Writes: Parameterized Statements](../agents/db-parameterized-writes.md)
 
 ---
 
@@ -284,6 +285,7 @@ $query
 
 ## See Also
 
+- [DB Writes: Parameterized Statements](../agents/db-parameterized-writes.md) -- INSERT / UPDATE / DELETE, and the `real_escape_string()` deprecation
 - [DataGrid Documentation](user-interfaces/datagrid.md)
 - [Database Access Guide](database-access-guide.md)
 - [Base UI Classes](user-interfaces/base-ui-classes.md)
